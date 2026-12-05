@@ -3,7 +3,7 @@
  * so nothing typed or heard can inject markup.
  */
 import { analyzeText, analyzeAnswers, highlight } from "./engine.js";
-import { STAGES, QUESTIONS, REALITY_CHECK, SCAM_TYPES, EXIT_SCRIPT, PRACTICE_CALL, SAMPLES } from "./knowledge.js";
+import { STAGES, QUESTIONS, REALITY_CHECK, SCAM_TYPES, EXIT_SCRIPT, PRACTICE_CALL, PRACTICE_CALL_AUDIO, SAMPLES } from "./knowledge.js";
 
 const $ = (id) => document.getElementById(id);
 /** Create an element with optional class and text. */
@@ -13,6 +13,24 @@ function el(tag, className, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+/** Build a decorative line icon that references the sprite in index.html. */
+function icon(name) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(SVG_NS, "use");
+  use.setAttribute("href", `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+/** Replace a button's content with an icon and a text label. */
+function setLabel(node, iconName, text) {
+  node.replaceChildren(...(iconName ? [icon(iconName)] : []), document.createTextNode(text));
+}
+
+const TYPE_ICONS = { "digital-arrest": "badge", kyc: "bank", courier: "package", job: "briefcase", voice: "wave", website: "link" };
 
 const state = { last: null, recognizer: null, listening: false, transcript: "", callRun: 0 };
 
@@ -70,14 +88,18 @@ function renderStatic() {
   // Each scam card is a button: it loads a real-world style example and checks it.
   const types = $("types");
   const cards = [
-    { key: "digital-arrest", icon: "🚔", name: "Digital arrest / fake police or CBI", desc: "Fake officers on video calls threatening arrest and demanding money." },
-    ...SCAM_TYPES.map((t) => ({ key: t.key, icon: t.icon, name: t.name, desc: t.flags[0] })),
+    { key: "digital-arrest", name: "Digital arrest / fake police or CBI", desc: "Fake officers on video calls threatening arrest and demanding money." },
+    ...SCAM_TYPES.map((t) => ({ key: t.key, name: t.name, desc: t.flags[0] })),
   ];
   for (const c of cards) {
     const li = el("li");
     const btn = el("button", "type-card");
     btn.type = "button";
-    btn.append(el("span", "type-icon", c.icon), el("strong", "", c.name), el("span", "type-desc", c.desc), el("span", "type-cta", "See an example and check it →"));
+    const iconBox = el("span", "type-icon");
+    iconBox.append(icon(TYPE_ICONS[c.key] || "alert"));
+    const cta = el("span", "type-cta", "View example");
+    cta.append(icon("arrow"));
+    btn.append(iconBox, el("strong", "", c.name), el("span", "type-desc", c.desc), cta);
     btn.setAttribute("aria-label", `${c.name}. ${c.desc} Show an example and check it.`);
     btn.addEventListener("click", () => tryExample(c.key));
     li.append(btn);
@@ -96,9 +118,9 @@ function tryExample(key) {
 
 // ---------------------------------------------------------------- result rendering
 const VERDICTS = {
-  scam: { icon: "🛑", title: "This is very likely a SCAM. Hang up now.", cls: "scam" },
-  caution: { icon: "⚠️", title: "Be careful. This has warning signs.", cls: "caution" },
-  safe: { icon: "✅", title: "No common scam signs found.", cls: "safe" },
+  scam: { icon: "stop", label: "High risk", title: "This is very likely a scam. Hang up now.", cls: "scam" },
+  caution: { icon: "alert", label: "Caution", title: "Be careful. This has warning signs.", cls: "caution" },
+  safe: { icon: "check", label: "Low risk", title: "No common scam signs found.", cls: "safe" },
 };
 
 function verdictText(r) {
@@ -128,7 +150,7 @@ function renderStages(r) {
     const hit = r.hitStages.includes(s.id);
     if (hit) li.classList.add("hit");
     if (r.next && r.next.id === s.id && r.hitStages.length) li.classList.add("next");
-    li.append(el("span", "num", hit ? "!" : String(s.id)), el("span", "name", s.title), el("span", "short", s.short));
+    li.append(el("span", "num", String(s.id)), el("span", "name", s.title), el("span", "short", s.short));
     li.setAttribute("aria-label", `Step ${s.id}: ${s.title}. ${hit ? "Detected." : r.next?.id === s.id ? "Expected next." : "Not detected."}`);
     list.append(li);
   }
@@ -136,8 +158,8 @@ function renderStages(r) {
   if (!r.hitStages.length) warn.textContent = "";
   else if (r.next) {
     const next = STAGES.find((s) => s.id === r.next.id);
-    warn.textContent = `⚠️ The caller is at step ${r.current} of 6. Next they will try: ${next.title.toLowerCase()} (${next.short.toLowerCase()}). ${next.reality}`;
-  } else warn.textContent = "🛑 All 6 steps detected. This is the full digital arrest script. Do not pay anything.";
+    warn.textContent = `The caller is at step ${r.current} of 6. Next they will try: ${next.title.toLowerCase()} (${next.short.toLowerCase()}). ${next.reality}`;
+  } else warn.textContent = "All 6 steps detected. This is the full digital arrest script. Do not pay anything.";
   $("tracker").hidden = !r.hitStages.length && r.scamType?.key !== "digital-arrest";
 }
 
@@ -171,12 +193,13 @@ function renderResult(r, { focus = true } = {}) {
   const v = VERDICTS[r.level];
   const card = $("verdict");
   card.className = `card verdict ${v.cls}`;
-  $("verdictIcon").textContent = v.icon;
+  $("verdictIconUse").setAttribute("href", `#i-${v.icon}`);
+  $("verdictLabel").textContent = v.label;
   $("verdictTitle").textContent = r.scamType && r.level !== "safe" ? `${v.title}` : v.title;
   $("verdictText").textContent = verdictText(r);
   $("meter").setAttribute("aria-valuenow", String(r.score));
   $("meterFill").style.width = `${Math.max(4, r.score)}%`;
-  $("meterLabel").textContent = `Scam risk: ${r.score}/100${r.scamType && r.level !== "safe" ? ` · Type: ${r.scamType.icon} ${r.scamType.name}` : ""}`;
+  $("meterLabel").textContent = `Scam risk: ${r.score}/100${r.scamType && r.level !== "safe" ? ` · ${r.scamType.name}` : ""}`;
 
   const steps = $("actionSteps");
   steps.replaceChildren(...actionSteps(r).map((s) => el("li", "", s)));
@@ -215,7 +238,7 @@ function stopListening() {
   state.recognizer?.stop();
   const btn = $("listenBtn");
   btn.setAttribute("aria-pressed", "false");
-  btn.textContent = "🎙️ Start listening";
+  setLabel(btn, "mic", "Start listening");
 }
 
 let liveTimer = 0;
@@ -237,7 +260,7 @@ function startListening() {
   box.textContent = "Listening…";
   const btn = $("listenBtn");
   btn.setAttribute("aria-pressed", "true");
-  btn.textContent = "⏹️ Stop listening";
+  setLabel(btn, "x", "Stop listening");
   let alerted = false;
 
   rec.onresult = (e) => {
@@ -288,7 +311,7 @@ async function explainWithAi() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "The AI is not available right now.");
     const box = el("div", "ai-box");
-    box.append(el("p", "", `${data.isScam ? "🛑" : "ℹ️"} ${data.verdict}`));
+    box.append(el("p", "ai-verdict", data.verdict));
     box.append(el("p", "", data.explanation));
     if (data.nextSteps?.length) {
       const ol = el("ol");
@@ -367,11 +390,42 @@ async function ring(run) {
   }
 }
 
+/**
+ * Play the recorded scam call, showing each line as it is spoken.
+ * Resolves true if the recording played (to the end or until stopped), false if it could not play.
+ * @param {number} run
+ * @param {(i: number) => void} showLine
+ */
+function playRecording(run, showLine) {
+  const audio = $("callAudio");
+  return new Promise((resolve) => {
+    let shown = -1;
+    const catchUp = (all) => {
+      while (shown + 1 < PRACTICE_CALL_AUDIO.cues.length && (all || audio.currentTime >= PRACTICE_CALL_AUDIO.cues[shown + 1])) showLine(++shown);
+    };
+    const finish = (ok) => {
+      audio.removeEventListener("timeupdate", onTime);
+      audio.removeEventListener("ended", onEnd);
+      audio.removeEventListener("pause", onPause);
+      resolve(ok);
+    };
+    const onTime = () => (run === state.callRun ? catchUp(false) : finish(true));
+    const onEnd = () => { catchUp(true); finish(true); };
+    const onPause = () => { if (run !== state.callRun) finish(true); };
+    audio.addEventListener("timeupdate", onTime);
+    audio.addEventListener("ended", onEnd);
+    audio.addEventListener("pause", onPause);
+    audio.currentTime = 0;
+    audio.play().then(onTime, () => finish(false));
+  });
+}
+
 function stopCall() {
   state.callRun++;
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   $("callSim").hidden = true;
-  $("stopCallBtn").textContent = "📵 Hang up (stop)";
+  setLabel($("stopCallBtn"), "x", "Hang up");
+  $("callAudio").pause();
   $("practiceBtn").disabled = false;
   $("heroPracticeBtn").disabled = false;
 }
@@ -398,24 +452,34 @@ async function practice() {
   $("stopCallBtn").focus();
   sim.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
 
-  const canSpeak = "speechSynthesis" in window;
-  if (canSpeak && !speechSynthesis.getVoices().length) await wait(300); // voices load lazily in Chrome
   await ring(run);
   if (run !== state.callRun) return;
-  status.textContent = canSpeak ? "🔴 On call (simulation): listen to how they threaten you" : "On call (simulation): sound is not supported, reading the script";
 
-  for (const step of PRACTICE_CALL) {
-    if (run !== state.callRun) return;
+  const showLine = (i) => {
+    const step = PRACTICE_CALL[i];
     caption.textContent = `“${step.line}”`;
     input.value = `${input.value} ${step.line}`.trim();
     renderResult(analyzeText(input.value), { focus: false });
-    if (canSpeak) await sayAsScammer(step.line, run);
-    else await wait(reducedMotion() ? 50 : 2200);
-    await wait(350);
+  };
+
+  status.textContent = "On call (simulation). Listen to how they threaten you.";
+  const played = await playRecording(run, showLine);
+  if (!played && run === state.callRun) {
+    // Recording unavailable (offline or blocked): fall back to the browser's built-in voice.
+    const canSpeak = "speechSynthesis" in window;
+    if (canSpeak && !speechSynthesis.getVoices().length) await wait(300); // voices load lazily in Chrome
+    if (!canSpeak) status.textContent = "On call (simulation). Sound is not available, so the script is shown as text.";
+    for (let i = 0; i < PRACTICE_CALL.length; i++) {
+      if (run !== state.callRun) return;
+      showLine(i);
+      if (canSpeak) await sayAsScammer(PRACTICE_CALL[i].line, run);
+      else await wait(reducedMotion() ? 50 : 2200);
+      await wait(350);
+    }
   }
   if (run !== state.callRun) return;
-  status.textContent = "Call ended. That was a SCAM: all 6 steps were used.";
-  $("stopCallBtn").textContent = "✖ Close";
+  status.textContent = "Call ended. That was a scam: all 6 steps were used.";
+  setLabel($("stopCallBtn"), "x", "Close");
   caption.textContent = "Real police never arrest anyone on a call. If this happens to you: hang up, tell family, call 1930.";
   $("practiceBtn").disabled = false;
   $("heroPracticeBtn").disabled = false;

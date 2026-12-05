@@ -148,6 +148,12 @@ export const PRACTICE_CALL = [
 ];
 
 /**
+ * The recorded version of PRACTICE_CALL (AI-generated voice, fictional script).
+ * cues[i] is the second at which PRACTICE_CALL[i] starts in the recording.
+ */
+export const PRACTICE_CALL_AUDIO = { src: "audio/scam-call.mp3", cues: [0, 6.97, 13.09, 20.79, 27.67, 35.03], duration: 42.7 };
+
+/**
  * Other "hook" scams from the challenge brief. The detector reports the best-matching type.
  * Digital arrest (above) is the flagship with the full step tracker; these share the same engine.
  * @type {{ key: string, name: string, icon: string, patterns: string[], flags: string[], advice: string[] }[]}

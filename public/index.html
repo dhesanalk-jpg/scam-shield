@@ -6,40 +6,71 @@
   <title>Scam Shield: Is this call a scam?</title>
   <meta name="description" content="On a scary call from 'police', 'CBI' or 'your bank'? Scam Shield tells you in seconds if it is a digital arrest scam and what to do now." />
   <meta name="theme-color" content="#0f172a" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4 8 14v16c0 15 10 26 24 30 14-4 24-15 24-30V14z' fill='%235eead4'/%3E%3Cpath d='M22 32l7 7 13-14' stroke='%230f172a' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235eead4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <!-- Line-icon sprite (decorative; every use is aria-hidden) -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+      <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"/><path d="M15 9l-6 6M9 9l6 6"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+      <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21v-1a6 6 0 0 0-6-6h-4a6 6 0 0 0-6 6v1"/></symbol>
+      <symbol id="i-badge" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6z"/><path d="M12 8l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/></symbol>
+      <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 21h18M5 21v-9M19 21v-9M9.5 21v-9M14.5 21v-9M2 10l10-6 10 6z"/></symbol>
+      <symbol id="i-package" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+      <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M3 13h18"/></symbol>
+      <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4M6 6v12M10 3v18M14 8v8M18 5v14M22 10v4"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    </defs>
+  </svg>
+
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <header class="topbar">
-    <a class="brand" href="#" aria-label="Scam Shield home">🛡️ <span>Scam Shield</span></a>
+    <a class="brand" href="#" aria-label="Scam Shield home"><svg class="i brand-mark" aria-hidden="true"><use href="#i-shield"/></svg><span>Scam Shield</span></a>
     <nav aria-label="Emergency help">
-      <a class="btn btn-danger btn-sm" href="tel:1930">📞 Call 1930</a>
+      <a class="btn btn-danger btn-sm" href="tel:1930"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>Call 1930</a>
     </nav>
   </header>
 
   <main id="main">
     <section class="hero" aria-labelledby="heroTitle">
-      <h1 id="heroTitle">On a scary call from “police”, “CBI” or “your bank”?</h1>
+      <p class="eyebrow">Digital arrest and fraud call checker</p>
+      <h1 id="heroTitle">On a call from “police”, “CBI” or “your bank”?</h1>
       <p class="lede">Check it here in seconds. <strong>Real police never arrest anyone on a phone or video call.</strong></p>
       <div class="hero-actions">
-        <a class="btn btn-primary btn-lg" href="#checkTitle">🔍 Check my call now</a>
-        <button class="btn btn-ghost btn-lg" id="heroPracticeBtn" type="button">🎧 Hear a fake scam call<span>Practice safely: turn your sound on</span></button>
+        <a class="btn btn-primary btn-lg" href="#checkTitle"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Check my call now</a>
+        <button class="btn btn-ghost btn-lg" id="heroPracticeBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-headphones"/></svg>Hear a sample scam call</button>
       </div>
     </section>
 
     <section class="card" aria-labelledby="checkTitle">
       <h2 id="checkTitle">Check your call or message</h2>
       <div class="tabs" role="tablist" aria-label="How do you want to check?">
-        <button role="tab" id="tab-listen" aria-controls="panel-listen" aria-selected="true" class="tab">🎙️ Listen to my call</button>
-        <button role="tab" id="tab-type" aria-controls="panel-type" aria-selected="false" class="tab" tabindex="-1">✍️ Type or paste</button>
-        <button role="tab" id="tab-quiz" aria-controls="panel-quiz" aria-selected="false" class="tab" tabindex="-1">✅ Answer 5 questions</button>
+        <button role="tab" id="tab-listen" aria-controls="panel-listen" aria-selected="true" class="tab"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg>Listen to my call</button>
+        <button role="tab" id="tab-type" aria-controls="panel-type" aria-selected="false" class="tab" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>Type or paste</button>
+        <button role="tab" id="tab-quiz" aria-controls="panel-quiz" aria-selected="false" class="tab" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Answer 5 questions</button>
       </div>
 
       <div role="tabpanel" id="panel-listen" aria-labelledby="tab-listen" class="panel">
         <p>Put your call on <strong>speaker</strong>, then press the button. We will listen to what the caller says and warn you live.</p>
-        <button class="btn btn-primary btn-xl" id="listenBtn" aria-pressed="false">🎙️ Start listening</button>
+        <button class="btn btn-primary btn-xl" id="listenBtn" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg>Start listening</button>
         <p class="hint" id="listenHint">Your voice is turned into text by your browser's speech service. Nothing is recorded or saved by Scam Shield.</p>
         <div class="transcript" id="transcript" aria-live="off" hidden></div>
       </div>
@@ -48,21 +79,22 @@
         <label for="textInput">What did the caller say, or what does the message say?</label>
         <textarea id="textInput" rows="5" maxlength="5000" placeholder="Example: This is Mumbai police. Your Aadhaar is linked to money laundering. You are under digital arrest. Do not tell your family."></textarea>
         <div class="row">
-          <button class="btn btn-primary btn-lg" id="checkBtn">🔍 Check now</button>
-          <button class="btn btn-ghost" id="practiceBtn" type="button">🎧 Hear a sample scam call</button>
+          <button class="btn btn-primary btn-lg" id="checkBtn"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Check now</button>
+          <button class="btn btn-ghost" id="practiceBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-headphones"/></svg>Hear a sample scam call</button>
         </div>
         <div class="call-sim" id="callSim" hidden role="region" aria-label="Simulated scam call">
           <div class="call-head">
-            <div class="call-avatar" aria-hidden="true">👮</div>
+            <div class="call-avatar" aria-hidden="true"><svg class="i"><use href="#i-user"/></svg></div>
             <div>
-              <p class="call-name">“CBI Officer” <span class="sim-tag">SIMULATION</span></p>
+              <p class="call-name">“CBI Officer” <span class="sim-tag">Simulation</span></p>
               <p class="call-number">+91 98XXX XXX21 · Unknown number</p>
               <p class="call-status" id="callStatus" role="status"></p>
             </div>
           </div>
           <p class="call-caption" id="callCaption"></p>
-          <button class="btn btn-danger" id="stopCallBtn" type="button">📵 Hang up (stop)</button>
-          <p class="hint">This is a fake practice call made by Scam Shield to show you how scammers talk. No real call is made.</p>
+          <button class="btn btn-danger" id="stopCallBtn" type="button">Hang up</button>
+          <p class="hint">This is a recorded practice call made by Scam Shield to show how scammers talk. The voice is AI-generated. No real call is made.</p>
+          <audio id="callAudio" src="audio/scam-call.mp3" preload="none"></audio>
         </div>
       </div>
 
@@ -78,7 +110,7 @@
     <!-- Result -->
     <section id="result" class="result" hidden aria-labelledby="verdictTitle" tabindex="-1">
       <div class="card verdict" id="verdict">
-        <p class="verdict-icon" id="verdictIcon" aria-hidden="true">🛑</p>
+        <p class="verdict-badge" id="verdictBadge"><svg class="i" aria-hidden="true"><use id="verdictIconUse" href="#i-stop"/></svg><span id="verdictLabel">High risk</span></p>
         <h2 id="verdictTitle">…</h2>
         <p class="verdict-text" id="verdictText"></p>
         <div class="meter" role="meter" aria-label="Scam risk" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter">
@@ -86,7 +118,7 @@
         </div>
         <p class="meter-label" id="meterLabel"></p>
         <div class="row center">
-          <button class="btn btn-ghost" id="speakBtn">🔊 Read this to me</button>
+          <button class="btn btn-ghost" id="speakBtn"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg>Read this to me</button>
         </div>
       </div>
 
@@ -94,10 +126,10 @@
         <h2 id="actionsTitle">Do this now</h2>
         <ol class="steps" id="actionSteps"></ol>
         <div class="action-grid">
-          <a class="btn btn-danger btn-lg" href="tel:1930">📞 Call 1930<span>Cyber Crime Helpline</span></a>
-          <a class="btn btn-primary btn-lg" href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">🌐 Report online<span>cybercrime.gov.in</span></a>
-          <a class="btn btn-family btn-lg" id="familyBtn" target="_blank" rel="noopener noreferrer" href="#">👨‍👩‍👧 Alert my family<span>Sends a WhatsApp message</span></a>
-          <button class="btn btn-ghost btn-lg" id="exitBtn">🗣️ What do I say?<span>Words to end the call</span></button>
+          <a class="btn btn-danger btn-lg" href="tel:1930"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>Call 1930<span>Cyber Crime Helpline</span></a>
+          <a class="btn btn-primary btn-lg" href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>Report online<span>cybercrime.gov.in</span></a>
+          <a class="btn btn-family btn-lg" id="familyBtn" target="_blank" rel="noopener noreferrer" href="#"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Alert my family<span>Sends a WhatsApp message</span></a>
+          <button class="btn btn-ghost btn-lg" id="exitBtn"><svg class="i" aria-hidden="true"><use href="#i-message"/></svg>What do I say?<span>Words to end the call</span></button>
         </div>
         <div class="exit-script" id="exitScript" hidden>
           <p><strong>Say this calmly, then hang up:</strong></p>
@@ -106,14 +138,14 @@
       </div>
 
       <div class="card" id="tracker" aria-labelledby="trackerTitle">
-        <h2 id="trackerTitle">🎯 Scam Script Tracker</h2>
-        <p>Every digital arrest scam follows the same 6 steps. Here is where your caller is.</p>
+        <h2 id="trackerTitle">Scam Script Tracker</h2>
+        <p class="muted">Every digital arrest scam follows the same 6 steps. Here is where your caller is.</p>
         <ol class="stages" id="stages"></ol>
         <p class="next-warning" id="nextWarning" role="status"></p>
       </div>
 
       <div class="card" id="flagsCard" aria-labelledby="flagsTitle">
-        <h2 id="flagsTitle">🚩 Warning signs we found</h2>
+        <h2 id="flagsTitle">Warning signs we found</h2>
         <ul class="flags" id="flags"></ul>
         <div id="highlightBox" hidden>
           <h3>What they said</h3>
@@ -122,19 +154,19 @@
       </div>
 
       <div class="card" id="aiCard" aria-labelledby="aiTitle">
-        <h2 id="aiTitle">✨ Explain my situation</h2>
-        <p>Get a simple explanation from Google Gemini AI. Only the text above is sent. Never type your bank details, OTP or Aadhaar number.</p>
-        <button class="btn btn-ghost" id="aiBtn">✨ Explain with AI</button>
+        <h2 id="aiTitle">Explain my situation</h2>
+        <p class="muted">Get a simple explanation from Google Gemini AI. Only the text above is sent. Never type your bank details, OTP or Aadhaar number.</p>
+        <button class="btn btn-ghost" id="aiBtn"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Explain with AI</button>
         <div id="aiOut" aria-live="polite"></div>
       </div>
     </section>
 
     <section class="card" aria-labelledby="realityTitle">
-      <h2 id="realityTitle">🔍 Real police vs. scammers</h2>
+      <h2 id="realityTitle">Real police vs. scammers</h2>
       <div class="table-wrap">
         <table class="reality">
           <caption class="sr-only">How real police act compared with scammers</caption>
-          <thead><tr><th scope="col">✅ Real police and officials</th><th scope="col">❌ Scammers</th></tr></thead>
+          <thead><tr><th scope="col" class="th-real">Real police and officials</th><th scope="col" class="th-scam">Scammers</th></tr></thead>
           <tbody id="realityBody"></tbody>
         </table>
       </div>
@@ -142,7 +174,7 @@
 
     <section class="card" aria-labelledby="otherTitle">
       <h2 id="otherTitle">Scams we can spot</h2>
-      <p class="hint">Tap any card to see a real-style example and how Scam Shield flags it.</p>
+      <p class="muted">Select a scam to see a realistic example and how Scam Shield flags it.</p>
       <ul class="types" id="types"></ul>
     </section>
   </main>

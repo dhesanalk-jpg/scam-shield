@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyzeText, analyzeAnswers, highlight, cleanInput, MAX_INPUT } from "../public/js/engine.js";
-import { PRACTICE_CALL, STAGES, QUESTIONS, SAMPLES, SCAM_TYPES } from "../public/js/knowledge.js";
+import { PRACTICE_CALL, STAGES, QUESTIONS, SAMPLES, SCAM_TYPES, PRACTICE_CALL_AUDIO } from "../public/js/knowledge.js";
+import { statSync } from "node:fs";
 
 const SCAMS = {
   "full digital arrest script": PRACTICE_CALL.map((l) => l.line).join(" "),
@@ -145,4 +146,12 @@ test("the practice call lights up all 6 steps in order", () => {
     assert.ok(r.hitStages.includes(step.stage), `step ${step.stage} detected`);
     assert.equal(r.hitStages.length, i + 1);
   });
+});
+
+test("the recorded practice call has one increasing cue per line and the file ships", () => {
+  const { cues, duration, src } = PRACTICE_CALL_AUDIO;
+  assert.equal(cues.length, PRACTICE_CALL.length);
+  cues.forEach((t, i) => assert.ok(i === 0 ? t === 0 : t > cues[i - 1] && t < duration));
+  const size = statSync(new URL(`../public/${src}`, import.meta.url)).size;
+  assert.ok(size > 50_000 && size < 1_000_000, "recording exists and stays small");
 });
