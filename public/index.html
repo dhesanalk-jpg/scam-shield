@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scam Shield: Is this call a scam?</title>
+  <meta name="description" content="On a scary call from 'police', 'CBI' or 'your bank'? Scam Shield tells you in seconds if it is a digital arrest scam and what to do now." />
+  <meta name="theme-color" content="#0b1220" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4 8 14v16c0 15 10 26 24 30 14-4 24-15 24-30V14z' fill='%23facc15'/%3E%3Cpath d='M22 32l7 7 13-14' stroke='%230b1220' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Scam Shield home">🛡️ <span>Scam Shield</span></a>
+    <nav aria-label="Emergency help">
+      <a class="btn btn-danger btn-sm" href="tel:1930">📞 Call 1930</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="heroTitle">
+      <h1 id="heroTitle">On a scary call from “police”, “CBI” or “your bank”?</h1>
+      <p class="lede">Check it here in seconds. <strong>Real police never arrest anyone on a phone or video call.</strong></p>
+    </section>
+
+    <section class="card" aria-labelledby="checkTitle">
+      <h2 id="checkTitle">Check your call or message</h2>
+      <div class="tabs" role="tablist" aria-label="How do you want to check?">
+        <button role="tab" id="tab-listen" aria-controls="panel-listen" aria-selected="true" class="tab">🎙️ Listen to my call</button>
+        <button role="tab" id="tab-type" aria-controls="panel-type" aria-selected="false" class="tab" tabindex="-1">✍️ Type or paste</button>
+        <button role="tab" id="tab-quiz" aria-controls="panel-quiz" aria-selected="false" class="tab" tabindex="-1">✅ Answer 5 questions</button>
+      </div>
+
+      <div role="tabpanel" id="panel-listen" aria-labelledby="tab-listen" class="panel">
+        <p>Put your call on <strong>speaker</strong>, then press the button. We will listen to what the caller says and warn you live.</p>
+        <button class="btn btn-primary btn-xl" id="listenBtn" aria-pressed="false">🎙️ Start listening</button>
+        <p class="hint" id="listenHint">Your voice is turned into text by your browser's speech service. Nothing is recorded or saved by Scam Shield.</p>
+        <div class="transcript" id="transcript" aria-live="off" hidden></div>
+      </div>
+
+      <div role="tabpanel" id="panel-type" aria-labelledby="tab-type" class="panel" hidden>
+        <label for="textInput">What did the caller say, or what does the message say?</label>
+        <textarea id="textInput" rows="5" maxlength="5000" placeholder="Example: This is Mumbai police. Your Aadhaar is linked to money laundering. You are under digital arrest. Do not tell your family."></textarea>
+        <div class="row">
+          <button class="btn btn-primary btn-lg" id="checkBtn">🔍 Check now</button>
+          <button class="btn btn-ghost" id="practiceBtn">🎭 Practice with a sample scam call</button>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="panel-quiz" aria-labelledby="tab-quiz" class="panel" hidden>
+        <fieldset>
+          <legend>Answer yes or no. Did the caller…</legend>
+          <ol class="questions" id="questions"></ol>
+        </fieldset>
+        <button class="btn btn-primary btn-lg" id="quizBtn">See my result</button>
+      </div>
+    </section>
+
+    <!-- Result -->
+    <section id="result" class="result" hidden aria-labelledby="verdictTitle" tabindex="-1">
+      <div class="card verdict" id="verdict">
+        <p class="verdict-icon" id="verdictIcon" aria-hidden="true">🛑</p>
+        <h2 id="verdictTitle">…</h2>
+        <p class="verdict-text" id="verdictText"></p>
+        <div class="meter" role="meter" aria-label="Scam risk" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter">
+          <div class="meter-fill" id="meterFill"></div>
+        </div>
+        <p class="meter-label" id="meterLabel"></p>
+        <div class="row center">
+          <button class="btn btn-ghost" id="speakBtn">🔊 Read this to me</button>
+        </div>
+      </div>
+
+      <div class="card" id="actions" aria-labelledby="actionsTitle">
+        <h2 id="actionsTitle">Do this now</h2>
+        <ol class="steps" id="actionSteps"></ol>
+        <div class="action-grid">
+          <a class="btn btn-danger btn-lg" href="tel:1930">📞 Call 1930<span>Cyber Crime Helpline</span></a>
+          <a class="btn btn-primary btn-lg" href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">🌐 Report online<span>cybercrime.gov.in</span></a>
+          <a class="btn btn-family btn-lg" id="familyBtn" target="_blank" rel="noopener noreferrer" href="#">👨‍👩‍👧 Alert my family<span>Sends a WhatsApp message</span></a>
+          <button class="btn btn-ghost btn-lg" id="exitBtn">🗣️ What do I say?<span>Words to end the call</span></button>
+        </div>
+        <div class="exit-script" id="exitScript" hidden>
+          <p><strong>Say this calmly, then hang up:</strong></p>
+          <blockquote id="exitText"></blockquote>
+        </div>
+      </div>
+
+      <div class="card" id="tracker" aria-labelledby="trackerTitle">
+        <h2 id="trackerTitle">🎯 Scam Script Tracker</h2>
+        <p>Every digital arrest scam follows the same 6 steps. Here is where your caller is.</p>
+        <ol class="stages" id="stages"></ol>
+        <p class="next-warning" id="nextWarning" role="status"></p>
+      </div>
+
+      <div class="card" id="flagsCard" aria-labelledby="flagsTitle">
+        <h2 id="flagsTitle">🚩 Warning signs we found</h2>
+        <ul class="flags" id="flags"></ul>
+        <div id="highlightBox" hidden>
+          <h3>What they said</h3>
+          <p class="highlight" id="highlight"></p>
+        </div>
+      </div>
+
+      <div class="card" id="aiCard" aria-labelledby="aiTitle">
+        <h2 id="aiTitle">✨ Explain my situation</h2>
+        <p>Get a simple explanation from Google Gemini AI. Only the text above is sent. Never type your bank details, OTP or Aadhaar number.</p>
+        <button class="btn btn-ghost" id="aiBtn">✨ Explain with AI</button>
+        <div id="aiOut" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="realityTitle">
+      <h2 id="realityTitle">🔍 Real police vs. scammers</h2>
+      <div class="table-wrap">
+        <table class="reality">
+          <caption class="sr-only">How real police act compared with scammers</caption>
+          <thead><tr><th scope="col">✅ Real police and officials</th><th scope="col">❌ Scammers</th></tr></thead>
+          <tbody id="realityBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="otherTitle">
+      <h2 id="otherTitle">Other scams we can spot</h2>
+      <ul class="types" id="types"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Scam Shield gives guidance, not legal advice. It never records calls or stores what you type. For help, call <a href="tel:1930">1930</a> or visit <a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">cybercrime.gov.in</a>. In danger? Call <a href="tel:112">112</a>.</p>
+  </footer>
+
+  <div class="sr-only" aria-live="assertive" id="announcer"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

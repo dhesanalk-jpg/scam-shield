@@ -1,0 +1,19 @@
+{
+  "name": "scam-shield",
+  "version": "1.0.0",
+  "description": "Scam Shield: spot digital arrest and other phone/message scams in real time and stop them before money is lost.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "test": "node --test tests/*.test.js",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0"
+  },
+  "license": "MIT"
+}
