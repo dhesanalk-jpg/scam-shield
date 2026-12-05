@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyzeText, analyzeAnswers, highlight, cleanInput, MAX_INPUT } from "../public/js/engine.js";
-import { PRACTICE_CALL, STAGES, QUESTIONS, SAMPLES, SCAM_TYPES, PRACTICE_CALL_AUDIO } from "../public/js/knowledge.js";
+import { PRACTICE_CALL, STAGES, QUESTIONS, SAMPLES, SCAM_TYPES, PRACTICE_CALL_AUDIO, HELP } from "../public/js/knowledge.js";
 import { statSync } from "node:fs";
 
 const SCAMS = {
@@ -155,4 +155,10 @@ test("the recorded practice call has one increasing cue per line and the file sh
   cues.forEach((t, i) => assert.ok(i === 0 || (t > cues[i - 1] && t < duration)));
   const size = statSync(new URL(`../public/${src}`, import.meta.url)).size;
   assert.ok(size > 50_000 && size < 1_000_000, "recording exists and stays small");
+});
+
+test("help channels point only to official numbers and government sites", () => {
+  for (const h of Object.values(HELP)) {
+    assert.match(h.href, /^(tel:(1930|112)|https:\/\/[a-z.]+\.gov\.in)$/, h.label);
+  }
 });

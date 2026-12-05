@@ -3,7 +3,7 @@
  * so nothing typed or heard can inject markup.
  */
 import { analyzeText, analyzeAnswers, highlight } from "./engine.js";
-import { STAGES, QUESTIONS, REALITY_CHECK, SCAM_TYPES, EXIT_SCRIPT, PRACTICE_CALL, PRACTICE_CALL_AUDIO, SAMPLES } from "./knowledge.js";
+import { STAGES, QUESTIONS, REALITY_CHECK, SCAM_TYPES, EXIT_SCRIPT, PRACTICE_CALL, PRACTICE_CALL_AUDIO, SAMPLES, HELP } from "./knowledge.js";
 
 const $ = (id) => document.getElementById(id);
 /** Create an element with optional class and text. */
@@ -85,6 +85,17 @@ function renderStatic() {
     body.append(tr);
   }
 
+  // Official help channels only (from knowledge.js); 1930 and the portal are already the main buttons.
+  const help = $("helpLinks");
+  for (const h of [HELP.emergency, HELP.chakshu]) {
+    const li = el("li");
+    const a = el("a", "", h.label);
+    a.href = h.href;
+    if (h.href.startsWith("https:")) Object.assign(a, { target: "_blank", rel: "noopener noreferrer" });
+    li.append(a, el("span", "", ` · ${h.note}`));
+    help.append(li);
+  }
+
   // Each scam card is a button: it loads a real-world style example and checks it.
   const types = $("types");
   const cards = [
@@ -159,7 +170,12 @@ function renderStages(r) {
   else if (r.next) {
     const next = STAGES.find((s) => s.id === r.next.id);
     warn.textContent = `The caller is at step ${r.current} of 6. Next they will try: ${next.title.toLowerCase()} (${next.short.toLowerCase()}). ${next.reality}`;
-  } else warn.textContent = "All 6 steps detected. This is the full digital arrest script. Do not pay anything.";
+  } else if (r.hitStages.length === STAGES.length) {
+    warn.textContent = "All 6 steps detected. This is the full digital arrest script. Do not pay anything.";
+  } else {
+    const last = STAGES.find((s) => s.id === r.current);
+    warn.textContent = `The caller has reached the final step: ${last.title.toLowerCase()}. ${last.reality} Do not pay anything.`;
+  }
   $("tracker").hidden = !r.hitStages.length && r.scamType?.key !== "digital-arrest";
 }
 
