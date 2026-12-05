@@ -82,20 +82,6 @@
           <button class="btn btn-primary btn-lg" id="checkBtn"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Check now</button>
           <button class="btn btn-ghost" id="practiceBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-headphones"/></svg>Hear a sample scam call</button>
         </div>
-        <div class="call-sim" id="callSim" hidden role="region" aria-label="Simulated scam call">
-          <div class="call-head">
-            <div class="call-avatar" aria-hidden="true"><svg class="i"><use href="#i-user"/></svg></div>
-            <div>
-              <p class="call-name">“CBI Officer” <span class="sim-tag">Simulation</span></p>
-              <p class="call-number">+91 98XXX XXX21 · Unknown number</p>
-              <p class="call-status" id="callStatus" role="status"></p>
-            </div>
-          </div>
-          <p class="call-caption" id="callCaption"></p>
-          <button class="btn btn-danger" id="stopCallBtn" type="button">Hang up</button>
-          <p class="hint">This is a recorded practice call made by Scam Shield to show how scammers talk. The voice is AI-generated. No real call is made.</p>
-          <audio id="callAudio" src="audio/scam-call.mp3" preload="auto"></audio>
-        </div>
       </div>
 
       <div role="tabpanel" id="panel-quiz" aria-labelledby="tab-quiz" class="panel" hidden>
@@ -104,6 +90,21 @@
           <ol class="questions" id="questions"></ol>
         </fieldset>
         <button class="btn btn-primary btn-lg" id="quizBtn">See my result</button>
+      </div>
+
+      <div class="call-sim" id="callSim" hidden role="region" aria-label="Simulated scam call">
+        <div class="call-head">
+          <div class="call-avatar" aria-hidden="true"><svg class="i"><use href="#i-user"/></svg></div>
+          <div>
+            <p class="call-name">“CBI Officer” <span class="sim-tag">Simulation</span></p>
+            <p class="call-number">+91 98XXX XXX21 · Unknown number</p>
+            <p class="call-status" id="callStatus" role="status"></p>
+          </div>
+        </div>
+        <p class="call-caption" id="callCaption"></p>
+        <button class="btn btn-danger" id="stopCallBtn" type="button">Hang up</button>
+        <p class="hint">This is a recorded practice call made by Scam Shield to show how scammers talk. The voice is AI-generated. No real call is made.</p>
+        <audio id="callAudio" src="audio/scam-call.mp3" preload="auto"></audio>
       </div>
     </section>
 

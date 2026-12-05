@@ -32,7 +32,7 @@ function setLabel(node, iconName, text) {
 
 const TYPE_ICONS = { "digital-arrest": "badge", kyc: "bank", courier: "package", job: "briefcase", voice: "wave", website: "link" };
 
-const state = { last: null, recognizer: null, listening: false, transcript: "", callRun: 0 };
+const state = { last: null, recognizer: null, listening: false, transcript: "", callRun: 0, micStream: null, silenceTimer: 0 };
 
 // ---------------------------------------------------------------- tabs
 function selectTab(tab) {
@@ -233,35 +233,86 @@ function speak(text) {
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+const DEFAULT_HINT = "Your voice is turned into text by your browser's speech service. Nothing is recorded or saved by Scam Shield.";
+
+function releaseMic() {
+  state.micStream?.getTracks().forEach((t) => t.stop());
+  state.micStream = null;
+}
+
 function stopListening() {
   state.listening = false;
+  clearTimeout(state.silenceTimer);
   state.recognizer?.stop();
+  releaseMic();
   const btn = $("listenBtn");
   btn.setAttribute("aria-pressed", "false");
   setLabel(btn, "mic", "Start listening");
 }
 
+/**
+ * Open the microphone with echo cancellation OFF, so speech played from this same device
+ * (speakerphone, a recording, a sample call) is not filtered out before recognition.
+ * Returns null if the browser will not give us a separate track; recognition then uses its own mic.
+ */
+async function openRawMic() {
+  if (!navigator.mediaDevices?.getUserMedia) return null;
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+  } catch {
+    return null;
+  }
+}
+
+/** Start recognition, feeding it our raw microphone track where the browser supports it. */
+function startRecognizer(rec) {
+  const track = state.micStream?.getAudioTracks()[0];
+  if (track && track.readyState === "live") {
+    try { rec.start(track); return; } catch { /* older browsers: fall through to the built-in mic */ }
+  }
+  rec.start();
+}
+
 let liveTimer = 0;
-function startListening() {
+async function startListening() {
   if (!Recognition) {
     $("listenHint").textContent = "Live listening is not supported in this browser. Please use Chrome or Edge, or type what they said.";
     selectTab($("tab-type"));
     return;
   }
+  const btn = $("listenBtn");
+  state.listening = true;
+  btn.setAttribute("aria-pressed", "true");
+  setLabel(btn, "x", "Stop listening");
+  $("listenHint").textContent = DEFAULT_HINT;
+  const box = $("transcript");
+  box.hidden = false;
+  box.textContent = "Starting microphone…";
+
+  state.micStream = await openRawMic();
+  if (!state.listening) return releaseMic(); // user pressed stop while the permission prompt was open
+
   const rec = new Recognition();
   rec.lang = "en-IN";
   rec.continuous = true;
   rec.interimResults = true;
   state.recognizer = rec;
-  state.listening = true;
   state.transcript = "";
-  const box = $("transcript");
-  box.hidden = false;
-  box.textContent = "Listening…";
-  const btn = $("listenBtn");
-  btn.setAttribute("aria-pressed", "true");
-  setLabel(btn, "x", "Stop listening");
+  let heard = "";
+  box.textContent = "Listening… Play the call on speaker near this device.";
   let alerted = false;
+  let fellBack = false;
+
+  // If nothing is heard for a while, explain the most common causes instead of looking frozen.
+  const armSilenceHint = () => {
+    clearTimeout(state.silenceTimer);
+    state.silenceTimer = setTimeout(() => {
+      if (state.listening && !heard) {
+        $("listenHint").textContent = "We can't hear anything yet. Turn the speaker volume up and hold this device close. If the call or recording is playing on this same device and nothing appears, play it from another phone, or use “Type or paste”.";
+      }
+    }, 9000);
+  };
+  armSilenceHint();
 
   rec.onresult = (e) => {
     let finalText = "";
@@ -270,12 +321,14 @@ function startListening() {
       if (e.results[i].isFinal) finalText += e.results[i][0].transcript + " ";
       else interim += e.results[i][0].transcript;
     }
-    state.transcript = finalText;
-    box.textContent = (finalText + interim).trim() || "Listening…";
-    // Throttle analysis to keep the page responsive during long calls.
+    // Results restart from zero each time recognition restarts, so keep earlier sessions' text.
+    const current = (state.transcript + finalText + interim).trim();
+    if (current) { heard = current; $("listenHint").textContent = DEFAULT_HINT; }
+    box.textContent = current || "Listening…";
+    rec.pendingFinal = finalText;
     clearTimeout(liveTimer);
     liveTimer = setTimeout(() => {
-      const r = analyzeText(finalText + interim);
+      const r = analyzeText(current);
       if (r.level === "empty") return;
       renderResult(r, { focus: false });
       if (r.level === "scam" && !alerted) {
@@ -286,13 +339,26 @@ function startListening() {
     }, 400);
   };
   rec.onerror = (e) => {
-    $("listenHint").textContent = e.error === "not-allowed"
-      ? "Microphone access was blocked. Allow the microphone, or type what they said instead."
-      : "Listening stopped. Press the button to start again, or type what they said.";
+    // Silence and our own restarts are normal during a call: keep listening.
+    if (e.error === "no-speech" || e.error === "aborted") return;
+    // Some phones cannot share the microphone: retry once with the browser's own mic.
+    if (e.error === "audio-capture" && state.micStream && !fellBack) {
+      fellBack = true;
+      releaseMic();
+      return;
+    }
+    $("listenHint").textContent = e.error === "not-allowed" || e.error === "service-not-allowed"
+      ? "Microphone access was blocked. Allow the microphone in your browser settings, or type what they said instead."
+      : e.error === "network"
+        ? "Live listening needs an internet connection. Check your connection, or type what they said."
+        : "Listening stopped. Press the button to start again, or type what they said.";
     stopListening();
   };
-  rec.onend = () => { if (state.listening) rec.start(); };
-  rec.start();
+  rec.onend = () => {
+    if (rec.pendingFinal) { state.transcript += rec.pendingFinal; rec.pendingFinal = ""; }
+    if (state.listening) startRecognizer(rec);
+  };
+  startRecognizer(rec);
 }
 
 // ---------------------------------------------------------------- AI explanation
@@ -450,9 +516,13 @@ async function practice() {
   const caption = $("callCaption");
   const status = $("callStatus");
   const input = $("textInput");
+  // While live listening is on, the microphone does the detecting (a real end-to-end test);
+  // otherwise each line is checked as text so the tracker still lights up.
+  const viaMic = state.listening;
   const showLine = (i) => {
     const step = PRACTICE_CALL[i];
     caption.textContent = `“${step.line}”`;
+    if (viaMic) return;
     input.value = `${input.value} ${step.line}`.trim();
     renderResult(analyzeText(input.value), { focus: false });
   };
@@ -461,8 +531,7 @@ async function practice() {
   // Start the recording first, while we are still inside the click (required by mobile browsers).
   const recording = playRecording(run, answer, showLine);
 
-  selectTab($("tab-type"));
-  input.value = "";
+  if (!viaMic) { selectTab($("tab-type")); input.value = ""; }
   $("practiceBtn").disabled = true;
   $("heroPracticeBtn").disabled = true;
   sim.hidden = false;
@@ -495,7 +564,7 @@ async function practice() {
   $("practiceBtn").disabled = false;
   $("heroPracticeBtn").disabled = false;
   $("announcer").textContent = "Practice call ended. You heard all 6 steps of a digital arrest scam.";
-  $("result").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
+  if (!viaMic) $("result").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
 }
 
 // ---------------------------------------------------------------- init
