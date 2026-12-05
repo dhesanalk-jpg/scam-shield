@@ -8,7 +8,7 @@ import handler from "../api/analyze.js";
 try { process.loadEnvFile(); } catch { /* .env is optional */ }
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".png": "image/png", ".json": "application/json" };
 const PORT = Number(process.env.PORT) || 3000;
 
 http.createServer(async (req, res) => {

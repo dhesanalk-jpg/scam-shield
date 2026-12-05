@@ -391,17 +391,23 @@ async function ring(run) {
 }
 
 /**
- * Play the recorded scam call, showing each line as it is spoken.
+ * Play the recorded scam call (ring included), showing each line as it is spoken.
+ * audio.play() runs synchronously inside the click, so phones (iOS Safari, Android Chrome)
+ * treat it as user-initiated and allow the sound.
  * Resolves true if the recording played (to the end or until stopped), false if it could not play.
  * @param {number} run
+ * @param {() => void} onAnswer called when the ring ends and the "officer" starts talking
  * @param {(i: number) => void} showLine
  */
-function playRecording(run, showLine) {
+function playRecording(run, onAnswer, showLine) {
   const audio = $("callAudio");
+  const { cues, ringEnd } = PRACTICE_CALL_AUDIO;
   return new Promise((resolve) => {
     let shown = -1;
+    let answered = false;
     const catchUp = (all) => {
-      while (shown + 1 < PRACTICE_CALL_AUDIO.cues.length && (all || audio.currentTime >= PRACTICE_CALL_AUDIO.cues[shown + 1])) showLine(++shown);
+      if (!answered && (all || audio.currentTime >= ringEnd)) { answered = true; onAnswer(); }
+      while (shown + 1 < cues.length && (all || audio.currentTime >= cues[shown + 1])) showLine(++shown);
     };
     const finish = (ok) => {
       audio.removeEventListener("timeupdate", onTime);
@@ -415,8 +421,10 @@ function playRecording(run, showLine) {
     audio.addEventListener("timeupdate", onTime);
     audio.addEventListener("ended", onEnd);
     audio.addEventListener("pause", onPause);
-    audio.currentTime = 0;
-    audio.play().then(onTime, () => finish(false));
+    try { audio.currentTime = 0; } catch { /* not loaded yet: starts at 0 anyway */ }
+    let started;
+    try { started = audio.play(); } catch { started = Promise.reject(new Error("play failed")); }
+    Promise.resolve(started).then(onTime, () => finish(false));
   });
 }
 
@@ -438,34 +446,37 @@ function stopCall() {
 async function practice() {
   stopCall();
   const run = state.callRun;
-  selectTab($("tab-type"));
-  const input = $("textInput");
-  input.value = "";
-  $("practiceBtn").disabled = true;
-  $("heroPracticeBtn").disabled = true;
   const sim = $("callSim");
   const caption = $("callCaption");
   const status = $("callStatus");
-  sim.hidden = false;
-  status.textContent = "Incoming call…";
-  caption.textContent = "";
-  $("stopCallBtn").focus();
-  sim.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
-
-  await ring(run);
-  if (run !== state.callRun) return;
-
+  const input = $("textInput");
   const showLine = (i) => {
     const step = PRACTICE_CALL[i];
     caption.textContent = `“${step.line}”`;
     input.value = `${input.value} ${step.line}`.trim();
     renderResult(analyzeText(input.value), { focus: false });
   };
+  const answer = () => { status.textContent = "On call (simulation). Listen to how they threaten you."; };
 
-  status.textContent = "On call (simulation). Listen to how they threaten you.";
-  const played = await playRecording(run, showLine);
+  // Start the recording first, while we are still inside the click (required by mobile browsers).
+  const recording = playRecording(run, answer, showLine);
+
+  selectTab($("tab-type"));
+  input.value = "";
+  $("practiceBtn").disabled = true;
+  $("heroPracticeBtn").disabled = true;
+  sim.hidden = false;
+  status.textContent = "Incoming call…";
+  caption.textContent = "";
+  $("stopCallBtn").focus();
+  sim.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
+
+  const played = await recording;
   if (!played && run === state.callRun) {
-    // Recording unavailable (offline or blocked): fall back to the browser's built-in voice.
+    // Recording unavailable (offline or blocked): ring with Web Audio, then use the browser's built-in voice.
+    await ring(run);
+    if (run !== state.callRun) return;
+    answer();
     const canSpeak = "speechSynthesis" in window;
     if (canSpeak && !speechSynthesis.getVoices().length) await wait(300); // voices load lazily in Chrome
     if (!canSpeak) status.textContent = "On call (simulation). Sound is not available, so the script is shown as text.";

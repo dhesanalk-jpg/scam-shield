@@ -149,9 +149,10 @@ test("the practice call lights up all 6 steps in order", () => {
 });
 
 test("the recorded practice call has one increasing cue per line and the file ships", () => {
-  const { cues, duration, src } = PRACTICE_CALL_AUDIO;
+  const { cues, duration, src, ringEnd } = PRACTICE_CALL_AUDIO;
   assert.equal(cues.length, PRACTICE_CALL.length);
-  cues.forEach((t, i) => assert.ok(i === 0 ? t === 0 : t > cues[i - 1] && t < duration));
+  assert.ok(cues[0] >= ringEnd, "speech starts after the ring");
+  cues.forEach((t, i) => assert.ok(i === 0 || (t > cues[i - 1] && t < duration)));
   const size = statSync(new URL(`../public/${src}`, import.meta.url)).size;
   assert.ok(size > 50_000 && size < 1_000_000, "recording exists and stays small");
 });

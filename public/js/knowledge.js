@@ -149,9 +149,9 @@ export const PRACTICE_CALL = [
 
 /**
  * The recorded version of PRACTICE_CALL (AI-generated voice, fictional script).
- * cues[i] is the second at which PRACTICE_CALL[i] starts in the recording.
+ * The file starts with a phone ring (0 to ringEnd seconds); cues[i] is the second at which PRACTICE_CALL[i] starts.
  */
-export const PRACTICE_CALL_AUDIO = { src: "audio/scam-call.mp3", cues: [0, 6.97, 13.09, 20.79, 27.67, 35.03], duration: 42.7 };
+export const PRACTICE_CALL_AUDIO = { src: "audio/scam-call.mp3", ringEnd: 4.4, cues: [4.4, 11.37, 17.49, 25.19, 32.07, 39.43], duration: 47.1 };
 
 /**
  * Other "hook" scams from the challenge brief. The detector reports the best-matching type.
