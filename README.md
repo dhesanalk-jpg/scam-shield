@@ -27,7 +27,9 @@ Scam Shield shows **which step the caller is on** and **predicts the next one** 
 - 🆘 **"Do this now" panel:** one-tap **Call 1930**, **Report at cybercrime.gov.in**, **Alert my family** (ready-made WhatsApp message) and **"What do I say?"** (a calm script to end the call, read aloud).
 - ✨ **AI explanation (Google Gemini):** a plain-English explanation of the specific situation. Optional: everything else works offline.
 - 🔍 **Real police vs. scammers** comparison table.
-- 🎭 **Practice mode:** plays a sample scam call step by step so people can rehearse before it happens to them.
+- 🎧 **Hear a fake scam call:** a clearly labelled *simulation*. The phone rings and a deep, threatening "CBI officer" voice (browser speech synthesis, no audio files) runs the full digital-arrest script out loud. Live captions show each line, and the Scam Script Tracker lights up step by step, so people learn to recognise the script before a real scammer uses it. Users can hang up any time (button or Esc).
+- 🗂️ **Tap-to-try scam cards:** each scam type (digital arrest, KYC/bank, courier, job/investment, cloned voice, fake website) loads a real-style example and checks it instantly.
+- 🤖 **Resilient AI:** if the configured Gemini model is not available to the API key (HTTP 404), the server asks Google which models the key can use, picks the newest stable "flash" model and retries. Set `GEMINI_MODEL` to pin one.
 - 🧩 **Also detects other hook scams:** KYC/bank, courier/parcel, job/investment, cloned voice of a relative, fake websites/ads.
 
 ## 👵 Example: how a victim uses it

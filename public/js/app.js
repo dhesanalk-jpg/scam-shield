@@ -3,7 +3,7 @@
  * so nothing typed or heard can inject markup.
  */
 import { analyzeText, analyzeAnswers, highlight } from "./engine.js";
-import { STAGES, QUESTIONS, REALITY_CHECK, SCAM_TYPES, EXIT_SCRIPT, PRACTICE_CALL } from "./knowledge.js";
+import { STAGES, QUESTIONS, REALITY_CHECK, SCAM_TYPES, EXIT_SCRIPT, PRACTICE_CALL, SAMPLES } from "./knowledge.js";
 
 const $ = (id) => document.getElementById(id);
 /** Create an element with optional class and text. */
@@ -14,7 +14,7 @@ function el(tag, className, text) {
   return node;
 }
 
-const state = { last: null, recognizer: null, listening: false, transcript: "" };
+const state = { last: null, recognizer: null, listening: false, transcript: "", callRun: 0 };
 
 // ---------------------------------------------------------------- tabs
 function selectTab(tab) {
@@ -67,15 +67,31 @@ function renderStatic() {
     body.append(tr);
   }
 
+  // Each scam card is a button: it loads a real-world style example and checks it.
   const types = $("types");
-  const da = el("li");
-  da.append(el("strong", "", "🚔 Digital arrest / fake police or CBI"), el("span", "", "Fake officers on video calls threatening arrest and demanding money."));
-  types.append(da);
-  for (const t of SCAM_TYPES) {
+  const cards = [
+    { key: "digital-arrest", icon: "🚔", name: "Digital arrest / fake police or CBI", desc: "Fake officers on video calls threatening arrest and demanding money." },
+    ...SCAM_TYPES.map((t) => ({ key: t.key, icon: t.icon, name: t.name, desc: t.flags[0] })),
+  ];
+  for (const c of cards) {
     const li = el("li");
-    li.append(el("strong", "", `${t.icon} ${t.name}`), el("span", "", t.flags[0]));
+    const btn = el("button", "type-card");
+    btn.type = "button";
+    btn.append(el("span", "type-icon", c.icon), el("strong", "", c.name), el("span", "type-desc", c.desc), el("span", "type-cta", "See an example and check it →"));
+    btn.setAttribute("aria-label", `${c.name}. ${c.desc} Show an example and check it.`);
+    btn.addEventListener("click", () => tryExample(c.key));
+    li.append(btn);
     types.append(li);
   }
+}
+
+/** Load the example for a scam type into the text box and run the check. */
+function tryExample(key) {
+  stopCall();
+  selectTab($("tab-type"));
+  const input = $("textInput");
+  input.value = SAMPLES[key] || "";
+  renderResult(analyzeText(input.value));
 }
 
 // ---------------------------------------------------------------- result rendering
@@ -288,18 +304,123 @@ async function explainWithAi() {
   }
 }
 
-// ---------------------------------------------------------------- practice mode
+// ---------------------------------------------------------------- practice mode: simulated scam call
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Choose a deep, male-sounding English voice if the device has one. */
+function scammerVoice() {
+  const voices = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+  const male = /(male|rishi|ravi|hemant|prabhat|daniel|david|george|guy|james|fred|alex|google uk english male)/i;
+  return voices.find((v) => /en[-_]IN/i.test(v.lang) && male.test(v.name))
+    || voices.find((v) => male.test(v.name) && !/female/i.test(v.name))
+    || voices.find((v) => /en[-_]IN/i.test(v.lang))
+    || voices[0] || null;
+}
+
+/** Speak one line in the scammer's voice. Resolves when finished (or after a safety timeout). */
+function sayAsScammer(text, run) {
+  return new Promise((resolve) => {
+    if (!("speechSynthesis" in window) || run !== state.callRun) return resolve();
+    const u = new SpeechSynthesisUtterance(text);
+    const voice = scammerVoice();
+    if (voice) u.voice = voice;
+    u.lang = voice?.lang || "en-IN";
+    u.pitch = 0.55; // deep, intimidating
+    u.rate = 0.95;
+    u.volume = 1;
+    const done = () => { clearTimeout(t); resolve(); };
+    const t = setTimeout(done, Math.max(4000, text.length * 110));
+    u.onend = done;
+    u.onerror = done;
+    speechSynthesis.speak(u);
+  });
+}
+
+/** Play a short phone ring with the Web Audio API (no audio files needed). */
+async function ring(run) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  const ctx = new Ctx();
+  try {
+    for (let i = 0; i < 2 && run === state.callRun; i++) {
+      for (const offset of [0, 0.45]) {
+        const t0 = ctx.currentTime + offset;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.15, t0 + 0.03);
+        gain.gain.setValueAtTime(0.15, t0 + 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.4);
+        gain.connect(ctx.destination);
+        for (const f of [400, 450]) {
+          const osc = ctx.createOscillator();
+          osc.frequency.value = f;
+          osc.connect(gain);
+          osc.start(t0);
+          osc.stop(t0 + 0.42);
+        }
+      }
+      await wait(1600);
+    }
+  } finally {
+    ctx.close();
+  }
+}
+
+function stopCall() {
+  state.callRun++;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  $("callSim").hidden = true;
+  $("stopCallBtn").textContent = "📵 Hang up (stop)";
+  $("practiceBtn").disabled = false;
+  $("heroPracticeBtn").disabled = false;
+}
+
+/**
+ * Practice mode: a fictional "CBI officer" calls and threatens the user, out loud,
+ * line by line. The tracker lights up as each scam step is heard, so users learn
+ * to recognise the script before a real scammer uses it on them.
+ */
 async function practice() {
+  stopCall();
+  const run = state.callRun;
+  selectTab($("tab-type"));
   const input = $("textInput");
   input.value = "";
   $("practiceBtn").disabled = true;
+  $("heroPracticeBtn").disabled = true;
+  const sim = $("callSim");
+  const caption = $("callCaption");
+  const status = $("callStatus");
+  sim.hidden = false;
+  status.textContent = "Incoming call…";
+  caption.textContent = "";
+  $("stopCallBtn").focus();
+  sim.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
+
+  const canSpeak = "speechSynthesis" in window;
+  if (canSpeak && !speechSynthesis.getVoices().length) await wait(300); // voices load lazily in Chrome
+  await ring(run);
+  if (run !== state.callRun) return;
+  status.textContent = canSpeak ? "🔴 On call (simulation): listen to how they threaten you" : "On call (simulation): sound is not supported, reading the script";
+
   for (const step of PRACTICE_CALL) {
+    if (run !== state.callRun) return;
+    caption.textContent = `“${step.line}”`;
     input.value = `${input.value} ${step.line}`.trim();
     renderResult(analyzeText(input.value), { focus: false });
-    await new Promise((r) => setTimeout(r, matchMedia("(prefers-reduced-motion: reduce)").matches ? 50 : 1300));
+    if (canSpeak) await sayAsScammer(step.line, run);
+    else await wait(reducedMotion() ? 50 : 2200);
+    await wait(350);
   }
+  if (run !== state.callRun) return;
+  status.textContent = "Call ended. That was a SCAM: all 6 steps were used.";
+  $("stopCallBtn").textContent = "✖ Close";
+  caption.textContent = "Real police never arrest anyone on a call. If this happens to you: hang up, tell family, call 1930.";
   $("practiceBtn").disabled = false;
-  $("announcer").textContent = "Practice complete. You saw all 6 steps of a digital arrest scam.";
+  $("heroPracticeBtn").disabled = false;
+  $("announcer").textContent = "Practice call ended. You heard all 6 steps of a digital arrest scam.";
+  $("result").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
 }
 
 // ---------------------------------------------------------------- init
@@ -308,6 +429,7 @@ function init() {
   renderStatic();
   $("listenBtn").addEventListener("click", () => (state.listening ? stopListening() : startListening()));
   $("checkBtn").addEventListener("click", () => {
+    stopCall();
     const r = analyzeText($("textInput").value);
     if (r.level === "empty") { $("textInput").focus(); $("announcer").textContent = "Please type what the caller said first."; return; }
     renderResult(r);
@@ -318,6 +440,9 @@ function init() {
     renderResult(analyzeAnswers(answers));
   });
   $("practiceBtn").addEventListener("click", practice);
+  $("heroPracticeBtn").addEventListener("click", practice);
+  $("stopCallBtn").addEventListener("click", () => { stopCall(); $("announcer").textContent = "Practice call stopped."; $("practiceBtn").focus(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("callSim").hidden) stopCall(); });
   $("speakBtn").addEventListener("click", () => speak(`${$("verdictTitle").textContent} ${$("verdictText").textContent} ${[...$("actionSteps").children].map((li) => li.textContent).join(" ")}`));
   $("exitBtn").addEventListener("click", () => {
     $("exitText").textContent = EXIT_SCRIPT;

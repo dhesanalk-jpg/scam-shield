@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateInput, validateOutput, explain, rateLimited, HttpError, MAX_TEXT } from "../lib/analyze.js";
+import { validateInput, validateOutput, explain, rateLimited, HttpError, MAX_TEXT, pickModel, resetModelCache } from "../lib/analyze.js";
 import handler from "../api/analyze.js";
 
 const goodReply = { isScam: true, scamType: "Digital arrest", verdict: "This is a scam.", explanation: "Police never arrest on video.", nextSteps: ["Hang up", "Call 1930"] };
@@ -79,4 +79,45 @@ test("handler returns 400 for invalid JSON and 503 without a key", async () => {
   assert.equal(nokey.code, 503);
   assert.equal(nokey.headers["Cache-Control"], "no-store");
   if (saved) process.env.GEMINI_API_KEY = saved;
+});
+
+test("pickModel prefers the newest stable flash model that supports generateContent", () => {
+  const list = { models: [
+    { name: "models/gemini-1.5-flash", supportedGenerationMethods: ["generateContent"] },
+    { name: "models/gemini-2.0-flash", supportedGenerationMethods: ["generateContent"] },
+    { name: "models/gemini-2.0-flash-lite", supportedGenerationMethods: ["generateContent"] },
+    { name: "models/gemini-2.5-flash-preview-tts", supportedGenerationMethods: ["generateContent"] },
+    { name: "models/gemini-3.0-flash", supportedGenerationMethods: ["embedContent"] },
+    { name: "models/gemini-2.5-pro", supportedGenerationMethods: ["generateContent"] },
+  ] };
+  assert.equal(pickModel(list), "gemini-2.0-flash");
+  assert.equal(pickModel({}), null);
+  assert.equal(pickModel(null), null);
+});
+
+test("explain recovers from a 404 model by discovering a working one", async () => {
+  resetModelCache();
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(url);
+    if (url.includes("/models?")) return new Response(JSON.stringify({ models: [{ name: "models/gemini-9.0-flash", supportedGenerationMethods: ["generateContent"] }] }));
+    if (url.includes("gemini-9.0-flash:generateContent")) return geminiResponse(goodReply)();
+    return new Response("{}", { status: 404 });
+  };
+  const out = await explain("You are under digital arrest", { apiKey: "k", fetchImpl, model: "gone-model" });
+  assert.equal(out.isScam, true);
+  assert.ok(calls[0].includes("gone-model"));
+  assert.ok(calls.some((u) => u.includes("/models?")));
+  resetModelCache();
+});
+
+test("explain reports a 404 only after every fallback fails", async () => {
+  resetModelCache();
+  const fetchImpl = async () => new Response("{}", { status: 404 });
+  await assert.rejects(explain("text here", { apiKey: "k", fetchImpl }), (e) => e.status === 502);
+});
+
+test("explain explains an invalid key clearly", async () => {
+  resetModelCache();
+  await assert.rejects(explain("text here", { apiKey: "k", fetchImpl: async () => new Response("{}", { status: 403 }) }), /not valid/);
 });

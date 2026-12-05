@@ -245,3 +245,17 @@ export const SCAM_TYPES = [
     ],
   },
 ];
+
+/**
+ * Example messages (fictional) shown when a user taps a scam card, so they can see
+ * what each scam sounds like and how Scam Shield flags it.
+ * @type {Record<string, string>}
+ */
+export const SAMPLES = {
+  "digital-arrest": "This is Inspector Sharma from CBI. Your Aadhaar is linked to a money laundering case and there is an arrest warrant. You are under digital arrest. Do not tell your family. Transfer your savings to the RBI safe account immediately to clear your name.",
+  kyc: "Dear customer, your SBI account will be blocked today as your KYC is not updated. Click this link and enter your OTP to update KYC immediately or your account will be suspended.",
+  courier: "Your parcel could not be delivered due to an incomplete address. Pay a small redelivery fee of Rs 25 using this link within 24 hours or the package will be returned.",
+  job: "Congratulations! You are selected for a part-time work from home job. Earn 5000 daily by liking YouTube videos. Pay a registration fee first and join our Telegram task group. Guaranteed returns.",
+  voice: "Mummy it's me, I'm in trouble, I had an accident and the police have caught me. Please don't tell papa. Send money urgently on this new number, my phone is broken.",
+  website: "Huge sale! iPhone at 90% off only today. Limited stock, hurry. Pay in advance by UPI only on this website, no cash on delivery. Offer ends in 10 minutes.",
+};

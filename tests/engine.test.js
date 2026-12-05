@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyzeText, analyzeAnswers, highlight, cleanInput, MAX_INPUT } from "../public/js/engine.js";
-import { PRACTICE_CALL, STAGES, QUESTIONS } from "../public/js/knowledge.js";
+import { PRACTICE_CALL, STAGES, QUESTIONS, SAMPLES, SCAM_TYPES } from "../public/js/knowledge.js";
 
 const SCAMS = {
   "full digital arrest script": PRACTICE_CALL.map((l) => l.line).join(" "),
@@ -126,4 +126,23 @@ test("highlight treats regex characters in phrases safely", () => {
 test("knowledge base: stages are numbered 1-6 with flags and reality facts", () => {
   assert.deepEqual(STAGES.map((s) => s.id), [1, 2, 3, 4, 5, 6]);
   for (const s of STAGES) assert.ok(s.flag && s.reality && s.patterns.length);
+});
+
+test("every clickable scam card example is detected as its own scam type", () => {
+  assert.deepEqual(Object.keys(SAMPLES).sort(), ["digital-arrest", ...SCAM_TYPES.map((t) => t.key)].sort());
+  for (const [key, text] of Object.entries(SAMPLES)) {
+    const r = analyzeText(text);
+    assert.equal(r.scamType?.key, key, `sample for ${key}`);
+    assert.equal(r.level, "scam", `sample for ${key} should be flagged as a scam`);
+  }
+});
+
+test("the practice call lights up all 6 steps in order", () => {
+  let text = "";
+  PRACTICE_CALL.forEach((step, i) => {
+    text += ` ${step.line}`;
+    const r = analyzeText(text);
+    assert.ok(r.hitStages.includes(step.stage), `step ${step.stage} detected`);
+    assert.equal(r.hitStages.length, i + 1);
+  });
 });
